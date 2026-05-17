@@ -1,0 +1,3 @@
+[build]
+  publish = "frontend-static"
+  command = "echo 'No build — see backend Go server for dynamic UI'"

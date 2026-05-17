@@ -1,0 +1,377 @@
+{{ define "layout.html" }}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ContextEngine — KB Auditor</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌳</text></svg>">
+  <style>
+    :root {
+      --ce-bg: #faf8f5;
+      --ce-surface: #ffffff;
+      --ce-surface-warm: #f5f0e8;
+      --ce-ink: #1c1917;
+      --ce-ink-soft: #57534e;
+      --ce-ink-mute: #a8a29e;
+      --ce-border: #e7e5e4;
+      --ce-border-warm: #d6d3d1;
+      --ce-forest: #166534;
+      --ce-forest-soft: #22c55e;
+      --ce-amber: #b45309;
+      --ce-amber-light: #fef3c7;
+      --ce-amber-bg: #fffbeb;
+      --ce-serif: 'Source Serif 4', Georgia, serif;
+      --ce-mono: 'DM Mono', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: var(--ce-serif);
+      background: var(--ce-bg);
+      color: var(--ce-ink);
+      line-height: 1.6;
+    }
+    .navbar-custom {
+      background: linear-gradient(90deg, #1c1917 0%, #292524 100%);
+      border-bottom: 3px solid var(--ce-amber);
+    }
+    .navbar-custom .navbar-brand { color: var(--ce-amber-light); font-weight: 700; letter-spacing: -0.02em; }
+    .navbar-custom .nav-link { color: #d6d3d1; font-family: var(--ce-serif); font-size: 0.95rem; }
+    .navbar-custom .nav-link:hover, .navbar-custom .nav-link.active { color: white; }
+    .navbar-custom .badge-forest { background: var(--ce-forest); font-family: var(--ce-mono); font-size: 0.75rem; }
+
+    .page-head { padding: 2.5rem 0 1.5rem; border-bottom: 1px solid var(--ce-border); margin-bottom: 2rem; }
+    .page-head h1 { font-weight: 700; margin-bottom: 0.25rem; color: var(--ce-ink); }
+    .page-head .subtitle { color: var(--ce-ink-soft); font-size: 1.1rem; }
+
+    .card-wood {
+      background: var(--ce-surface);
+      border: 1px solid var(--ce-border);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(28,25,23,0.06);
+    }
+    .card-wood .card-header {
+      background: var(--ce-surface-warm);
+      border-bottom: 1px solid var(--ce-border);
+      font-weight: 600;
+    }
+
+    .stat-num {
+      font-family: var(--ce-mono);
+      font-size: 2rem;
+      font-weight: 500;
+      color: var(--ce-forest);
+    }
+    .stat-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ce-ink-mute);
+    }
+    .stat-bar { height: 6px; background: var(--ce-border); border-radius: 3px; overflow: hidden; }
+    .stat-bar-fill { height: 100%; background: linear-gradient(90deg, var(--ce-forest) 0%, var(--ce-forest-soft) 100%); }
+
+    .agent-line { display: grid; grid-template-columns: 130px 1fr 70px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--ce-border); }
+    .agent-name { font-size: 0.85rem; color: var(--ce-ink-soft); font-family: var(--ce-mono); }
+    .agent-bar { height: 8px; background: var(--ce-border); border-radius: 4px; overflow: hidden; }
+    .agent-bar-fill { height: 100%; background: linear-gradient(90deg, var(--ce-amber) 0%, #d97706 100%); }
+    .agent-num { font-family: var(--ce-mono); font-size: 0.8rem; text-align: right; }
+
+    .spark-row { display: flex; gap: 8px; height: 100px; align-items: end; padding: 12px 0; }
+    .spark-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .spark-bar { width: 100%; min-height: 6px; background: linear-gradient(180deg, var(--ce-forest) 0%, var(--ce-forest-soft) 100%); border-radius: 3px 3px 0 0; }
+    .spark-label { font-size: 0.65rem; color: var(--ce-ink-mute); font-family: var(--ce-mono); }
+
+    .stage-badge { display: inline-block; padding: 4px 10px; background: var(--ce-amber-bg); border: 1px solid #fde68a; border-radius: 6px; font-family: var(--ce-mono); font-size: 0.78rem; color: var(--ce-amber); margin-right: 6px; margin-bottom: 6px; }
+    .stage-badge.active { background: var(--ce-amber); color: white; border-color: var(--ce-amber); }
+
+    .neighbour-tag { display: inline-block; padding: 4px 10px; background: var(--ce-surface-warm); border: 1px solid var(--ce-border); border-radius: 6px; font-size: 0.78rem; margin-right: 4px; margin-bottom: 4px; }
+    .neighbour-tag .sim { font-family: var(--ce-mono); color: var(--ce-forest); font-weight: 500; }
+
+    .chat-stream { max-height: 520px; overflow-y: auto; background: var(--ce-surface-warm); border-radius: 12px; padding: 20px; margin-bottom: 12px; }
+    .chat-msg { display: flex; gap: 10px; margin-bottom: 14px; max-width: 85%; }
+    .chat-msg.user { margin-left: auto; flex-direction: row-reverse; }
+    .chat-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--ce-surface); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .chat-bubble { padding: 10px 14px; border-radius: 14px; background: var(--ce-surface); font-size: 0.92rem; line-height: 1.55; }
+    .chat-msg.user .chat-bubble { background: var(--ce-forest); color: white; }
+
+    .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+    .form-select-wood, .form-control-wood {
+      font-family: var(--ce-serif);
+      border: 1px solid var(--ce-border-warm);
+      border-radius: 8px;
+    }
+    .btn-forest { background: var(--ce-forest); border-color: var(--ce-forest); color: white; font-family: var(--ce-serif); font-weight: 600; border-radius: 8px; }
+    .btn-forest:hover { background: #14532d; color: white; }
+    .btn-amber { background: var(--ce-amber); border-color: var(--ce-amber); color: white; font-family: var(--ce-serif); font-weight: 600; border-radius: 8px; }
+    .btn-amber:hover { background: #92400e; color: white; }
+
+    .audit-result { font-family: var(--ce-mono); font-size: 0.85rem; white-space: pre-wrap; line-height: 1.5; padding: 16px; background: var(--ce-surface-warm); border-radius: 8px; max-height: 400px; overflow-y: auto; }
+
+    .footer-bar { margin-top: 4rem; padding: 1.5rem 0; border-top: 1px solid var(--ce-border); font-size: 0.82rem; color: var(--ce-ink-mute); }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-custom mb-0">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand" href="/">🌳 ContextEngine</a>
+      <div class="navbar-nav ms-auto gap-1">
+        <a class="nav-link {{ if eq .Page "library" }}active{{ end }}" href="/library">📚 Library</a>
+        <a class="nav-link {{ if eq .Page "audit" }}active{{ end }}" href="/audit">🔍 Audit</a>
+        <a class="nav-link {{ if eq .Page "ask" }}active{{ end }}" href="/ask">💬 Ask</a>
+        <a class="nav-link {{ if eq .Page "usage" }}active{{ end }}" href="/usage">📈 Usage</a>
+      </div>
+      <div class="ms-3">
+        <span class="badge badge-forest">{{ .Usage.TokensToday }} tok today</span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid px-4">
+    {{ if eq .Page "library" }}{{ template "page-library" . }}{{ end }}
+    {{ if eq .Page "audit"   }}{{ template "page-audit"   . }}{{ end }}
+    {{ if eq .Page "ask"     }}{{ template "page-ask"     . }}{{ end }}
+    {{ if eq .Page "usage"   }}{{ template "page-usage"   . }}{{ end }}
+  </div>
+
+  <footer class="footer-bar text-center">
+    <div class="container">
+      <span>ContextEngine v1.0.0 · Go + Gin · HTMX · Xiaomi MiMo v2.5</span>
+    </div>
+  </footer>
+
+</body>
+</html>
+{{ end }}
+
+{{ define "page-library" }}
+<div class="page-head">
+  <h1>📚 Knowledge Library</h1>
+  <p class="subtitle">{{ .Indexed }} articles indexed. Ingest new articles to the RAG store below.</p>
+</div>
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="card card-wood">
+      <div class="card-header">Quick Ingest</div>
+      <div class="card-body">
+        <form hx-post="/api/articles" hx-ext="json-enc" hx-target="#ingest-status" hx-swap="innerHTML">
+          <div class="mb-2"><input name="id" class="form-control form-control-wood" placeholder="Article ID (kb-001)" required></div>
+          <div class="mb-2"><input name="title" class="form-control form-control-wood" placeholder="Title" required></div>
+          <div class="mb-2"><textarea name="body" class="form-control form-control-wood" rows="5" placeholder="Paste article text…" required></textarea></div>
+          <button type="submit" class="btn btn-forest btn-sm w-100">Ingest to index</button>
+        </form>
+        <div id="ingest-status" class="mt-2" style="font-size:0.85rem"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="card card-wood">
+      <div class="card-header">Indexed Articles ({{ .Indexed }})</div>
+      <div class="card-body" style="max-height:420px;overflow-y:auto">
+        {{ if .Articles }}
+          {{ range .Articles }}
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <div>
+              <strong>{{ .Title }}</strong>
+              <div class="text-muted" style="font-size:0.8rem">{{ .ID }} · {{ len .Body }} chars · ingested {{ .IngestedAt.Format "Jan 02 15:04" }}</div>
+            </div>
+          </div>
+          {{ end }}
+        {{ else }}
+          <p class="text-muted">No articles yet. Ingest some above.</p>
+        {{ end }}
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
+
+{{ define "page-audit" }}
+<div class="page-head">
+  <h1>🔍 Audit</h1>
+  <p class="subtitle">Run the full 4-stage pipeline on an article: classify → contradict → gap-finder → health-report.</p>
+</div>
+<div class="toolbar">
+  <button class="btn btn-forest btn-sm" hx-post="/api/articles/audit" hx-ext="json-enc"
+    hx-vals='js:{"id": document.getElementById("audit-id").value, "title": document.getElementById("audit-title").value, "body": document.getElementById("audit-body").value}'
+    hx-target="#audit-result" hx-swap="innerHTML">
+    Run 4-stage audit
+  </button>
+  <button class="btn btn-amber btn-sm" hx-post="/api/articles/diff-audit" hx-ext="json-enc"
+    hx-vals='js:{"article_ids": document.getElementById("audit-id").value.split(",").map(s=>s.trim()).filter(Boolean)}'
+    hx-target="#audit-result" hx-swap="innerHTML">
+    Diff-audit by ID list
+  </button>
+</div>
+<div class="row g-4">
+  <div class="col-md-5">
+    <div class="card card-wood">
+      <div class="card-header">Input</div>
+      <div class="card-body">
+        <div class="mb-2"><input id="audit-id" class="form-control form-control-wood" placeholder="Article ID"></div>
+        <div class="mb-2"><input id="audit-title" class="form-control form-control-wood" placeholder="Title"></div>
+        <textarea id="audit-body" class="form-control form-control-wood" rows="12" placeholder="Paste article body for audit…"></textarea>
+      </div>
+    </div>
+    {{ if .Articles }}
+    <div class="card card-wood mt-3">
+      <div class="card-header">Quick pick from library</div>
+      <div class="card-body" style="max-height:200px;overflow-y:auto">
+        {{ range .Articles }}
+        <a href="#" class="d-block py-1 text-decoration-none text-muted" style="font-size:0.85rem"
+           onclick="document.getElementById('audit-id').value='{{ .ID }}';document.getElementById('audit-title').value='{{ .Title }}';document.getElementById('audit-body').value={{ .Body }};return false;">
+          {{ .ID }} — {{ .Title }}
+        </a>
+        {{ end }}
+      </div>
+    </div>
+    {{ end }}
+  </div>
+  <div class="col-md-7">
+    <div class="card card-wood">
+      <div class="card-header">Result</div>
+      <div class="card-body">
+        <div id="audit-result" class="audit-result" style="min-height:300px">
+          <span class="text-muted">Audit results appear here after running a 4-stage pipeline.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
+
+{{ define "page-ask" }}
+<div class="page-head">
+  <h1>💬 Knowledge Q&A</h1>
+  <p class="subtitle">Ask questions grounded in the indexed articles. RAG-powered, cites sources.</p>
+</div>
+<div class="chat-stream" id="chat-stream">
+  <div class="chat-msg assistant">
+    <div class="chat-avatar">🌳</div>
+    <div class="chat-bubble">Hello! I'm the ContextEngine knowledge assistant. Ask me anything about your ingested articles — I'll retrieve the most relevant ones and answer with citations.</div>
+  </div>
+</div>
+<div class="toolbar">
+  <input id="ask-input" class="form-control form-control-wood flex-grow-1" placeholder="Ask a question about your knowledge base…" style="font-family:var(--ce-serif)">
+  <button class="btn btn-forest" id="ask-btn">Ask</button>
+</div>
+<script>
+document.getElementById('ask-btn').addEventListener('click', sendAsk);
+document.getElementById('ask-input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAsk(); }});
+function sendAsk() {
+  const input = document.getElementById('ask-input');
+  const q = input.value.trim();
+  if (!q) return;
+  const stream = document.getElementById('chat-stream');
+  stream.innerHTML += '<div class="chat-msg user"><div class="chat-avatar">🧑</div><div class="chat-bubble">' + q + '</div></div>';
+  input.value = '';
+  stream.scrollTop = stream.scrollHeight;
+  stream.innerHTML += '<div class="chat-msg assistant" id="pending"><div class="chat-avatar">🌳</div><div class="chat-bubble"><em>thinking…</em></div></div>';
+  fetch('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({question:q, top_k:5})})
+    .then(r => r.json())
+    .then(d => {
+      const el = document.getElementById('pending');
+      if (el) { el.querySelector('.chat-bubble').textContent = d.answer || d.error || '(no answer)'; el.id = ''; }
+      stream.scrollTop = stream.scrollHeight;
+    })
+    .catch(e => {
+      const el = document.getElementById('pending');
+      if (el) { el.querySelector('.chat-bubble').textContent = 'Error: ' + e.message; el.id = ''; }
+    });
+}
+</script>
+{{ end }}
+
+{{ define "page-usage" }}
+<div class="page-head">
+  <h1>📈 Usage</h1>
+  <p class="subtitle">Token consumption across the 4-stage pipeline and RAG Q&A.</p>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card card-wood text-center p-3">
+      <div class="stat-num">{{ .Usage.TokensToday }}</div>
+      <div class="stat-label">Tokens today</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card card-wood text-center p-3">
+      <div class="stat-num">{{ .Usage.CallsToday }}</div>
+      <div class="stat-label">API calls</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card card-wood text-center p-3">
+      <div class="stat-num">{{ .Usage.AuditsToday }}</div>
+      <div class="stat-label">Audits</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card card-wood text-center p-3">
+      <div class="stat-num">{{ printf "%.1f" .Usage.BudgetUsedPercent }}%</div>
+      <div class="stat-label">Budget used</div>
+      <div class="stat-bar mt-2"><div class="stat-bar-fill" style="width:{{ printf "%.1f" .Usage.BudgetUsedPercent }}%"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card card-wood">
+      <div class="card-header">Stage Breakdown</div>
+      <div class="card-body">
+        {{ if .Usage.StageBreakdown }}
+          {{ range $k, $v := .Usage.StageBreakdown }}
+          <div class="agent-line">
+            <div class="agent-name">{{ $k }}</div>
+            <div class="agent-bar"><div class="agent-bar-fill" style="width:{{ $v }}%"></div></div>
+            <div class="agent-num">{{ $v }}</div>
+          </div>
+          {{ end }}
+        {{ else }}
+          <p class="text-muted">No data yet.</p>
+        {{ end }}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card card-wood">
+      <div class="card-header">7-day Timeline</div>
+      <div class="card-body">
+        <div class="spark-row">
+          {{ if .Timeline }}
+            {{ $max := 1 }}
+            {{ range .Timeline }}{{ if gt .Tokens $max }}{{ $max = .Tokens }}{{ end }}{{ end }}
+            {{ range .Timeline }}
+            <div class="spark-col">
+              <div class="spark-bar" style="height:{{ pct .Tokens $max }}%" title="{{ .Date }} · {{ .Tokens }} tokens"></div>
+              <div class="spark-label">{{ slice .Date 5 }}</div>
+            </div>
+            {{ end }}
+          {{ else }}
+            <p class="text-muted">No timeline data yet.</p>
+          {{ end }}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ if .Recent }}
+<div class="card card-wood mt-4">
+  <div class="card-header">Recent Activity</div>
+  <div class="card-body" style="max-height:300px;overflow-y:auto;font-family:var(--ce-mono);font-size:0.82rem">
+    {{ range .Recent }}
+    <div class="d-flex justify-content-between py-1 border-bottom">
+      <span>{{ .Timestamp.Format "15:04:05" }} · {{ .Stage }}</span>
+      <span>{{ .Tokens }} tok</span>
+    </div>
+    {{ end }}
+  </div>
+</div>
+{{ end }}
+{{ end }}

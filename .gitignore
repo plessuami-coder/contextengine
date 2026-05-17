@@ -1,0 +1,12 @@
+/backend/contextengine
+contextengine-bin
+*.exe
+.env
+.env.local
+*.log
+usage.jsonl
+embeddings.json
+.idea/
+.vscode/
+vendor/
+backend/contextengine
